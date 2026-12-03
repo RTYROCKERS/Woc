@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clues</title>
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --ink:#1d2433; --muted:#6b7280; --accent:#2f5bea; --ok:#14804a; --line:#e3e6ec; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--ink); }
+  header { max-width:820px; margin:0 auto; padding:32px 20px 8px; }
+  h1 { margin:0 0 4px; font-size:1.6rem; }
+  header p { margin:0; color:var(--muted); }
+  main { max-width:820px; margin:0 auto; padding:16px 20px 48px; display:flex; flex-direction:column; gap:12px; }
+  .clue { display:grid; grid-template-columns:64px 1fr auto; gap:16px; align-items:start;
+          background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; }
+  .num { width:64px; height:64px; border-radius:10px; background:var(--accent); color:#fff;
+         display:flex; flex-direction:column; align-items:center; justify-content:center; font-weight:700; }
+  .num span { font-size:1.6rem; line-height:1; }
+  .num small { font-size:.65rem; font-weight:500; opacity:.85; letter-spacing:.05em; }
+  .label { font-size:.8rem; color:var(--muted); font-weight:600; margin-bottom:4px; }
+  .text { white-space:pre-line; line-height:1.5; font-size:1.02rem; }
+  .text img { max-width:100%; max-height:360px; border-radius:8px; border:1px solid var(--line); margin-top:4px; }
+  button { font:inherit; font-size:.9rem; padding:8px 14px; border-radius:8px; border:1px solid var(--accent);
+           background:#fff; color:var(--accent); cursor:pointer; min-width:84px; }
+  button:hover { background:var(--accent); color:#fff; }
+  button.done { border-color:var(--ok); background:var(--ok); color:#fff; }
+  @media (max-width:560px) {
+    .clue { grid-template-columns:52px 1fr; }
+    .num { width:52px; height:52px; }
+    .num span { font-size:1.3rem; }
+    button { grid-column:1 / -1; width:100%; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Clues</h1>
+  <p>Tap <strong>Copy</strong> to copy a clue.</p>
+</header>
+<main id="list"></main>
+
+<script>
+// Fixed clue -> number mapping.
+const CLUES = [
+  { id:"C1",  num:38, text:"Passing the torch is our motto this year...\nOne has served its purpose now the new one will flourish for years.\nThe journey above remains unchanged carrying the burden linked with a chain." },
+  { id:"C2",  num:1,  text:"cc:desc@pathway.com" },
+  { id:"C3",  num:32, text:"Pustakalay mae log jae anek\nPar mujhse baat na kare ek" },
+  { id:"C4",  num:13, text:"Aaj test hai guys toh enter karte\nhi devi ko pranam kar lete hain" },
+  { id:"C5",  num:5,  text:"Sabko matlab paise se\nBin paise na kaam\nIsi liye ye hint bana\nshabdon pe do dhyaan" },
+  { id:"C6",  num:47, text:"Akshar sunehre ya Kaale ho\nLikhe shabd Hazaar\nPar jo likha ho tinko se\n5 akshar ka tumhara sansaar" },
+  { id:"C7",  num:28, text:"Aakhri jung ladni yahi\nYahi machegi loot\nLoot soot boot me\nPar pehle mitaao bhook." },
+  { id:"C8",  num:46, text:"Ek ke bagal me ek hai\nKoi ek toh koi anek hai\nSant swabhao kuch aisa hai mera\nRehta hai hamesha yaha Kada Pehra" },
+  { id:"C9",  num:24, text:"Oh WOW!!! Ekdum Saras laage che!!" },
+  { id:"C10", num:21, text:"She’s weird she can swim but can’t\nfly and told me to\nSay\nMe\nNor" },
+  { id:"C11", num:35, text:"Sakal sumangal dayak Raghunayak gun gaan.\nSadar sunahin te tarahin bhav sindhu bina जलjaan" },
+  { id:"C12", num:33, text:"Alarm tha 8 ka, uthe 11:33 pe." },
+  { id:"C13", num:27, text:"Naye saal ke raaste par\nJaha sabne cycle chhodi hai\nDaaye kahi hai jaana tumhe\nJaha chalti classe thodi hai" },
+  { id:"C14", num:40, text:"Shivji hain staapith in khelkud ka maidaan,\nlagaiye dhyaan aur bataiye kaun sa hai woh sthaan" },
+  { id:"C15", num:30, text:"Ye pure din XOR, NOR, OR karte karte pyaas lag jaati hai guys, haina?" },
+  { id:"C16", num:16, image:"assets/c16.png", text:"[Picture clue]" },
+  { id:"C17", num:18, text:"Savita Verma Bhabhi Hain ?" },
+  { id:"C18", num:3,  text:"Nagrik Carya Carta" },
+];
+
+async function copyText(t) {
+  try { await navigator.clipboard.writeText(t); return true; }
+  catch {
+    const ta = document.createElement("textarea");
+    ta.value = t; ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select();
+    const ok = document.execCommand("copy"); ta.remove(); return ok;
+  }
+}
+
+async function copyImage(src) {
+  const blob = await (await fetch(src)).blob();
+  await navigator.clipboard.write([new ClipboardItem({ [blob.type]: blob })]);
+  return true;
+}
+
+const list = document.getElementById("list");
+for (const c of CLUES) {
+  const row = document.createElement("section");
+  row.className = "clue";
+  row.innerHTML = `
+    <div class="num"><small>NO.</small><span>${c.num}</span></div>
+    <div><div class="label">${c.id}</div><div class="text"></div></div>
+    <button type="button">Copy</button>`;
+  const body = row.querySelector(".text");
+  if (c.image) {
+    const img = document.createElement("img");
+    img.src = c.image; img.alt = `${c.id} picture clue`;
+    body.appendChild(img);
+  } else {
+    body.textContent = c.text;
+  }
+  const btn = row.querySelector("button");
+  btn.addEventListener("click", async () => {
+    let ok = false;
+    try { ok = c.image ? await copyImage(c.image) : await copyText(c.text); } catch { ok = false; }
+    btn.textContent = ok ? "Copied!" : "Failed";
+    btn.classList.toggle("done", ok);
+    setTimeout(() => { btn.textContent = "Copy"; btn.classList.remove("done"); }, 1500);
+  });
+  list.appendChild(row);
+}
+</script>
+</body>
+</html>
